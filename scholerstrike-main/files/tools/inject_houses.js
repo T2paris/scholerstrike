@@ -1,8 +1,8 @@
-const fs = require('fs');
+﻿const fs = require('fs');
 const path = require('path');
 
-const housesFolder = path.join(__dirname, 'new_houses');
-const jsPath = path.join(__dirname, 'houses.js');
+const housesFolder = path.join(__dirname, '..', 'assets', 'houses');
+const jsPath = path.join(__dirname, '..', 'data', 'houses.js');
 
 if (!fs.existsSync(housesFolder)) {
     console.error('ERRO: A pasta "new_houses" não foi encontrada.');

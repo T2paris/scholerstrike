@@ -4,13 +4,31 @@
 // ═══════════════════════════════════════════════════════════
 'use strict';
 
+// ── RESOLUÇÃO DE RENDER ─────────────────────────────────────
+// O mundo continua em coordenadas lógicas VIEW_W×VIEW_H, mas o canvas é
+// desenhado à resolução real do ecrã (antes era 320×180 esticado → desfocado).
+function _resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let w = Math.round(window.innerWidth  * dpr);
+  let h = Math.round(window.innerHeight * dpr);
+  const maxPx = 2560 * 1440;                       // limite de desempenho
+  if (w * h > maxPx) { const k = Math.sqrt(maxPx / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
+  w = Math.max(w, VIEW_W); h = Math.max(h, VIEW_H);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  canvas.style.width  = '100vw';
+  canvas.style.height = '100vh';
+  window._renderScale = { x: w / VIEW_W, y: h / VIEW_H };
+}
+window.addEventListener('resize', _resizeCanvas);
+
 // ── CÂMARA ──────────────────────────────────────────────────
 function camPos() {
   const mw = getMapW(), mh = getMapH();
-  return {
-    cx: Math.max(0, Math.min(S.px - VIEW_W/2, mw*TILE - VIEW_W)),
-    cy: Math.max(0, Math.min(S.py - VIEW_H/2, mh*TILE - VIEW_H)),
-  };
+  const rs = window._renderScale || { x: 1, y: 1 };
+  const cx = Math.max(0, Math.min(S.px - VIEW_W/2, mw*TILE - VIEW_W));
+  const cy = Math.max(0, Math.min(S.py - VIEW_H/2, mh*TILE - VIEW_H));
+  // alinha ao pixel físico (evita costuras entre tiles)
+  return { cx: Math.round(cx * rs.x) / rs.x, cy: Math.round(cy * rs.y) / rs.y };
 }
 
 // ── COLISÃO ─────────────────────────────────────────────────
@@ -118,7 +136,9 @@ function tick(now) {
       }
     }
 
-    if (!S.inBattle && !S.dialogNpc && !S.inCutscene) {
+    const portalAnim = window.PortalFx && window.PortalFx.active();
+    if (portalAnim) S.isMoving = false;
+    if (!S.inBattle && !S.dialogNpc && !S.inCutscene && !portalAnim) {
       const spd = S.running ? 110 : 62;
       let dx = 0, dy = 0;
       if (keys['ArrowLeft'] ||keys['a']||keys['A']) dx -= 1;
@@ -143,9 +163,12 @@ function tick(now) {
     }
 
     // Renderização
+    const rs = window._renderScale || { x: 1, y: 1 };
+    ctx.setTransform(rs.x, 0, 0, rs.y, 0, 0);
     ctx.clearRect(0, 0, VIEW_W, VIEW_H);
     const { cx, cy } = camPos();
     if (window.drawScene) window.drawScene(cx, cy, now);
+    if (window.PortalFx) window.PortalFx.draw(ctx, cx, cy, now);
 
     // NPC próximo
     const nn = nearestNpc(S.px, S.py);
@@ -161,7 +184,7 @@ function tick(now) {
     if (S.cooldown > 0) S.cooldown -= dt;
 
     // Encontros aleatórios
-    if (S.isMoving && !S.inBattle && !S.dialogNpc && S.cooldown <= 0 &&
+    if (S.isMoving && !portalAnim && !S.inBattle && !S.dialogNpc && S.cooldown <= 0 &&
         inEncZone(S.px, S.py) && Math.random() < getEncRate()) {
       window.startBattle && window.startBattle();
     }
@@ -204,10 +227,7 @@ function startWorld() {
     S.inCutscene = false;
   }
 
-  canvas.width  = VIEW_W;
-  canvas.height = VIEW_H;
-  canvas.style.width  = '100vw';
-  canvas.style.height = '100vh';
+  _resizeCanvas();
 
   window.updateHud();
 

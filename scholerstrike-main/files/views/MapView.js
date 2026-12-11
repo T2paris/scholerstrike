@@ -6,6 +6,9 @@
 
 // ── RENDERER CENTRAL (Y-SORTING) ────────────────────────────
 function drawScene(cx, cy, now) {
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
   const map = getMapData(), mw = getMapW(), mh = getMapH();
 
   if (!map || !mw || !mh) {
@@ -51,24 +54,52 @@ function drawScene(cx, cy, now) {
         }
       }
       if (t === 2) {
-        ctx.fillStyle = '#306898';
-        ctx.fillRect(sx, sy, TILE, TILE);
-        const frame = Math.floor(now / 250) % 4;
-        for (let py = 0; py < TILE; py += 4) {
-          for (let px = 0; px < TILE; px += 4) {
-             let gx = Math.floor((tx * TILE + px) / 4);
-             let gy = Math.floor((ty * TILE + py) / 4);
-             let cx2 = gx % 8;
-             let cy2 = gy % 8;
-             let rowDir = (cy2 % 4 < 2) ? 1 : -1;
-             let offset = (frame * rowDir + 8) % 8;
-             let baseShift = (cy2 % 2 === 0) ? 0 : 4;
-             let wave = (cx2 + offset + baseShift) % 8;
-             if (wave <= 1) {
-                ctx.fillStyle = '#68A0D8'; ctx.fillRect(sx + px, sy + py, 4, 4);
-             } else if (wave >= 4 && wave <= 5) {
-                ctx.fillStyle = '#184068'; ctx.fillRect(sx + px, sy + py, 4, 4);
-             }
+        if (TEX.waterReady && TEX.waterTiles.length > 0) {
+          const n = TEX.waterTiles.length;
+          const period = n > 1 ? (2 * n - 2) : 1;
+          const step = Math.floor(now / 75) % period;
+          const fIdx = step < n ? step : period - step;
+          const wImg = TEX.waterTiles[fIdx];
+          if (wImg && wImg.complete && wImg.naturalWidth) {
+            const qx = tx & 1, qy = ty & 1;
+            const halfW = wImg.naturalWidth / 2, halfH = wImg.naturalHeight / 2;
+            const srcX = qx * halfW, srcY = qy * halfH;
+
+            ctx.fillStyle = '#0e2d44';
+            ctx.fillRect(sx, sy, TILE, TILE);
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.globalAlpha = 0.78;
+            ctx.drawImage(wImg, srcX, srcY, halfW, halfH, sx, sy, TILE, TILE);
+            ctx.restore();
+
+            // Sombra subtil na margem junto a terra firme
+            ctx.fillStyle = 'rgba(8,22,36,0.38)';
+            if (ty > 0 && map[(ty - 1) * mw + tx] !== 2) ctx.fillRect(sx, sy, TILE, 3);
+            if (ty + 1 < mh && map[(ty + 1) * mw + tx] !== 2) ctx.fillRect(sx, sy + TILE - 2, TILE, 2);
+            if (tx > 0 && map[ty * mw + (tx - 1)] !== 2) ctx.fillRect(sx, sy, 2, TILE);
+            if (tx + 1 < mw && map[ty * mw + (tx + 1)] !== 2) ctx.fillRect(sx + TILE - 2, sy, 2, TILE);
+          }
+        } else {
+          ctx.fillStyle = '#306898';
+          ctx.fillRect(sx, sy, TILE, TILE);
+          const frame = Math.floor(now / 250) % 4;
+          for (let py = 0; py < TILE; py += 4) {
+            for (let px = 0; px < TILE; px += 4) {
+               let gx = Math.floor((tx * TILE + px) / 4);
+               let gy = Math.floor((ty * TILE + py) / 4);
+               let cx2 = gx % 8;
+               let cy2 = gy % 8;
+               let rowDir = (cy2 % 4 < 2) ? 1 : -1;
+               let offset = (frame * rowDir + 8) % 8;
+               let baseShift = (cy2 % 2 === 0) ? 0 : 4;
+               let wave = (cx2 + offset + baseShift) % 8;
+               if (wave <= 1) {
+                  ctx.fillStyle = '#68A0D8'; ctx.fillRect(sx + px, sy + py, 4, 4);
+               } else if (wave >= 4 && wave <= 5) {
+                  ctx.fillStyle = '#184068'; ctx.fillRect(sx + px, sy + py, 4, 4);
+               }
+            }
           }
         }
       }
@@ -187,13 +218,31 @@ function _drawMapObjRaw(ent, cx, cy, now) {
 
   if (t === 4) { // Árvore
     if (TEX.treesReady && TEX.treeTiles.length > 0) {
-      const hsh = Math.abs(Math.sin(ent.tx*12.9898+ent.ty*78.233)*43758.5453);
-      const idx = Math.floor(hsh) % TEX.treeTiles.length;
+      const mw = getMapW(), mh = getMapH();
+      const meta = TEX.treeMeta || [];
+      const pal = window.World && World.region ? World.region.palette : 'forest';
+      const isBorder = ent.tx === 0 || ent.tx === mw - 1 || ent.ty === 0 || ent.ty === mh - 1;
+      const isBleak = pal === 'ruins' || pal === 'volcanic' || pal === 'mountain';
+
+      let pool = [];
+      for (let i = 0; i < TEX.treeTiles.length; i++) {
+        const k = meta[i] ? meta[i].kind : 'lush';
+        if (isBleak ? k === 'dead' : (isBorder ? k === 'lush' : k !== 'dead')) {
+          pool.push(i);
+        }
+      }
+      if (pool.length === 0) pool = TEX.treeTiles.map((_, i) => i);
+
+      let hh = (ent.tx * 374761393 + ent.ty * 668265263) | 0;
+      hh = Math.imul(hh ^ (hh >>> 13), 1274126177);
+      hh = (hh ^ (hh >>> 16)) >>> 0;
+      const idx = pool[hh % pool.length];
       const tImg = TEX.treeTiles[idx];
-      if (tImg && tImg.complete) {
-        const treeH = TILE*2;
-        const treeW = treeH*(tImg.width/tImg.height);
-        ctx.drawImage(tImg, sx+(TILE-treeW)/2, sy+TILE-treeH, treeW, treeH);
+      if (tImg && tImg.complete && tImg.naturalHeight) {
+        const kind = meta[idx] ? meta[idx].kind : 'lush';
+        const treeH = kind === 'bush' ? TILE * 1.45 : TILE * 2.05;
+        const treeW = treeH * (tImg.width / tImg.height);
+        ctx.drawImage(tImg, sx + (TILE - treeW) / 2, sy + TILE - treeH, treeW, treeH);
       }
     } else {
       ctx.fillStyle = '#5c3a1e'; ctx.fillRect(sx+12, sy+18, 8, 14);
@@ -206,63 +255,32 @@ function _drawMapObjRaw(ent, cx, cy, now) {
     ctx.fillStyle = 'rgba(0,0,0,.22)';       ctx.fillRect(sx+8,sy+8,w-16,h-16);
   }
   else if (t === 6) { // Portal
-    if (TEX.portalReady && TEX.portalImg && TEX.portalImg.complete) {
-      const aspect = TEX.portalImg.width / TEX.portalImg.height;
-      const scale = 1.6; // Maior que o herói, mas não monstruoso
-      const pulse = 1.0+Math.sin(now/500)*0.05;
-      const dw = w * scale * pulse;
-      const dh = dw / aspect;
-      // Desenhar o portal alinhado pelo TOPO do tile para não ser cortado pela borda do ecrã
-      // Adicionar um pequeno efeito de flutuação suave
-      const floatY = Math.sin(now / 600) * 4;
-      ctx.drawImage(TEX.portalImg, sx - (dw - w)/2, sy - 8 + floatY, dw, dh);
-    } else {
-      // Portal desenhado puramente em Canvas (GIGANTE e TRANSPARENTE)
-      const p = 0.4 + Math.sin(now/400)*0.3; // Pulso principal
-      
-      const scale = 4.5; // Escala massiva
-      const dw = w * scale;
-      const dh = h * scale;
-      const dx = sx - (dw - w) / 2;
-      const dy = sy - (dh - h) / 2;
-      
-      // Borda exterior brilhante (Apenas linhas, sem fundo nenhum!)
-      ctx.strokeStyle = `rgba(200, 100, 255, ${p + 0.3})`;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(dx+4, dy+4, dw-8, dh-8);
-      
-      // Retângulo interior apenas em contorno (sem fundo preenchido) a pulsar
-      const innerShrink = 16 + Math.sin(now/200)*6;
-      ctx.strokeStyle = `rgba(160, 80, 255, ${p + 0.1})`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(dx + innerShrink, dy + innerShrink, dw - innerShrink*2, dh - innerShrink*2);
-      
-      // Linhas rúnicas diagonais
-      ctx.strokeStyle = `rgba(230, 180, 255, ${p + 0.4})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(dx+4, dy+4); ctx.lineTo(dx+dw-4, dy+dh-4);
-      ctx.moveTo(dx+dw-4, dy+4); ctx.lineTo(dx+4, dy+dh-4);
-      ctx.stroke();
-      
-      // Núcleo central pequeno
-      ctx.fillStyle = `rgba(255, 230, 255, ${0.8 + Math.sin(now/150)*0.2})`;
-      ctx.beginPath();
-      ctx.arc(sx + w/2, sy + h/2, 10 + Math.sin(now/300)*4, 0, Math.PI*2);
-      ctx.fill();
+    if (window.PortalFx && window.PortalFx.drawWorld) {
+      // Portal animado: píxeis → espiral à medida que o jogador se aproxima
+      const pcx = sx + w / 2, pcy = sy + h / 2 - 8;
+      const S = window.S || {};
+      const dx = ((S.px || 0) + 16) - (ent.tx * TILE + w / 2);
+      const dy = ((S.py || 0) + 16) - (ent.ty * TILE + h / 2);
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const NEAR = TILE * 1.0, FAR = TILE * 2.5; // invisível para lá de FAR
+      const prox = Math.max(0, Math.min(1, (FAR - dist) / (FAR - NEAR)));
+      window.PortalFx.drawWorld(ctx, pcx, pcy, TILE * 1.1, prox, now);
     }
   }
   else if (t === 7) { // Edifício
     if (TEX.housesReady && TEX.houseTiles.length > 0) {
-      const hsh = Math.abs(Math.sin(ent.tx*45.123+ent.ty*98.765)*43758.5453);
-      const idx = Math.floor(hsh) % TEX.houseTiles.length;
+      // Escolha aleatória (mas estável por posição) do tipo de casa
+      let hh = (ent.tx * 374761393 + ent.ty * 668265263) | 0;
+      hh = Math.imul(hh ^ (hh >>> 13), 1274126177);
+      hh = (hh ^ (hh >>> 16)) >>> 0;
+      const idx = hh % TEX.houseTiles.length;
       const hImg = TEX.houseTiles[idx];
-      if (hImg && hImg.complete) {
-        const scale = 3.0;
-        const dw = w * scale;
-        const dh = h * scale;
+      if (hImg && hImg.complete && hImg.naturalWidth) {
+        // Mantém a proporção original da imagem (sem cortar/esticar)
+        const dw = w * 3.0;
+        const dh = dw * (hImg.naturalHeight / hImg.naturalWidth);
         const dx = sx + (w - dw) / 2;
-        const dy = sy + (h - dh);
+        const dy = sy + h - dh;
         ctx.drawImage(hImg, dx, dy, dw, dh);
       }
     } else {
@@ -280,7 +298,7 @@ function _drawMapObjRaw(ent, cx, cy, now) {
 // ── RENDERER — CORE SPRITE (HERO) ───────────────────────────
 function _drawHeroSprite(ctx, cx, cy, px, py, heroId, heroImgSrc, facingLeft, isMoving, now, fallbackColor) {
   const sx = px - cx, sy = py - cy;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = false; // personagens: pixel art nítido
 
   ctx.fillStyle = 'rgba(0,0,0,.3)';
   ctx.beginPath(); ctx.ellipse(sx+16, sy+TILE-3, 10, 4, 0, 0, Math.PI*2); ctx.fill();
@@ -318,10 +336,14 @@ function _drawHeroSprite(ctx, cx, cy, px, py, heroId, heroImgSrc, facingLeft, is
     const drawX = sx + 16 - dstW/2;
     const drawY = sy + TILE - dstH;
 
-    ctx.save();
-    ctx.imageSmoothingEnabled = frameW > 128;
+    const heroMeta = heroId !== 'h1' && window.HEROES ? window.HEROES.find(h => h.img === heroImgSrc || h.id === heroId) : null;
+    const defaultFacesRight = heroMeta ? !!heroMeta.facesRight : false;
+    const shouldFlip = defaultFacesRight ? facingLeft : !facingLeft;
 
-    if (!facingLeft) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    if (shouldFlip) {
       ctx.translate(sx+16, sy+12);
       ctx.scale(-1, 1);
       ctx.drawImage(img, sourceX, 0, frameW, frameH, -(dstW/2), drawY-(sy+12), dstW, dstH);

@@ -16,6 +16,9 @@ function openDialogue(npc) {
   const img  = new Image();
   img.onload = () => {
     pctx.imageSmoothingEnabled = false;
+    pctx.mozImageSmoothingEnabled = false;
+    pctx.webkitImageSmoothingEnabled = false;
+    pctx.msImageSmoothingEnabled = false;
     const sc = Math.max(img.width/pc.width, img.height/pc.height);
     pctx.drawImage(img, 0, 0, img.width, img.height,
       (pc.width-img.width/sc)/2, 0, img.width/sc, img.height/sc);

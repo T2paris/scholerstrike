@@ -16,14 +16,34 @@ function updateBattleBars() {
   window.updateHud && window.updateHud();
 }
 
-// Efeito de shake no painel de batalha quando o jogador sofre dano
+// Efeito de shake no ecrã inteiro quando o jogador sofre dano
 function _shakePlayer() {
-  const wrap = document.querySelector('.battle-player') || document.querySelector('.battle-wrap');
-  if (!wrap) return;
-  wrap.classList.remove('battle-shake');
-  void wrap.offsetWidth; // reflow para reiniciar animação
-  wrap.classList.add('battle-shake');
-  setTimeout(() => wrap.classList.remove('battle-shake'), 400);
+  const screen = document.getElementById('battleScreen');
+  if (!screen) return;
+  screen.classList.remove('battle-screen-shake');
+  void screen.offsetWidth;
+  screen.classList.add('battle-screen-shake');
+  setTimeout(() => screen.classList.remove('battle-screen-shake'), 450);
+}
+
+// Efeito de dano no inimigo (flash branco + recuo)
+function _shakeEnemy() {
+  const el = document.querySelector('.enemy-platform');
+  if (!el) return;
+  el.classList.remove('enemy-hit');
+  void el.offsetWidth;
+  el.classList.add('enemy-hit');
+  setTimeout(() => el.classList.remove('enemy-hit'), 500);
+}
+
+// Efeito de ataque do jogador (lunge para a frente)
+function _lungePlayer() {
+  const el = document.querySelector('.player-platform');
+  if (!el) return;
+  el.classList.remove('player-attack');
+  void el.offsetWidth;
+  el.classList.add('player-attack');
+  setTimeout(() => el.classList.remove('player-attack'), 450);
 }
 
 // Flash na barra de HP
@@ -48,5 +68,7 @@ function setLog(html) {
 // Exports globais
 window.updateBattleBars = updateBattleBars;
 window._shakePlayer     = _shakePlayer;
+window._shakeEnemy      = _shakeEnemy;
+window._lungePlayer     = _lungePlayer;
 window._flashHpBar      = _flashHpBar;
 window.setLog           = setLog;

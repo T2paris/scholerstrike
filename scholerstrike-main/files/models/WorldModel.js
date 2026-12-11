@@ -1,4 +1,4 @@
-// ═══════════════════════════════════════════════════════════
+﻿// ═══════════════════════════════════════════════════════════
 // SCHOLAR STRIKE — world.js  (mundo e regiões)
 // Reconstruído com inspiração em Pokémon FireRed
 // 5 regiões: Oakvale → Ironforge → Silverwind → Shadowmere → Torn Veil
@@ -205,13 +205,13 @@ const REGION_ENEMIES = {
     { name: 'Caranguejo Titânico',emoji: '🦀', hp: 38, atk: 13, xp: 34, def: 4 }
   ],
   shadowmere: [
-    { name: 'Espectro do Erro',    emoji: '👻', hp: 45, atk: 13, xp: 45, def: 3, sprite: 'battle_assets/espectro_erro.png' },
-    { name: 'Sombra Errante',      emoji: '🌑', hp: 50, atk: 14, xp: 50, def: 4, sprite: 'battle_assets/sombra_errante.png' },
+    { name: 'Espectro do Erro',    emoji: '👻', hp: 45, atk: 13, xp: 45, def: 3, sprite: 'assets/battle/espectro_erro.png' },
+    { name: 'Sombra Errante',      emoji: '🌑', hp: 50, atk: 14, xp: 50, def: 4, sprite: 'assets/battle/sombra_errante.png' },
     { name: 'Esqueleto Arcano',    emoji: '💀', hp: 40, atk: 15, xp: 42, def: 2 },
     { name: 'Banshee Iletrada',    emoji: '😱', hp: 42, atk: 16, xp: 48, def: 3 }
   ],
   torn_veil: [
-    { name: 'Golem do Esquecimento', emoji: '🗿', hp: 60, atk: 15, xp: 60, def: 5, sprite: 'battle_assets/golem_esquecimento.png' },
+    { name: 'Golem do Esquecimento', emoji: '🗿', hp: 60, atk: 15, xp: 60, def: 5, sprite: 'assets/battle/golem_esquecimento.png' },
     { name: 'Dragão do Vazio',       emoji: '🐉', hp: 80, atk: 18, xp: 80, def: 6 },
     { name: 'Titã da Ignorância',    emoji: '👹', hp: 100, atk: 20, xp: 100, def: 7 },
     { name: 'Fénix Corrompida',      emoji: '🔥', hp: 70, atk: 17, xp: 70, def: 4 }
@@ -548,7 +548,7 @@ window.T               = T;
 // ═══════════════════════════════════════════════════════════
 // TRANSIÇÃO DE REGIÃO
 // ═══════════════════════════════════════════════════════════
-function transitionToRegion(regionId, spawnX, spawnY) {
+function transitionToRegion(regionId, spawnX, spawnY, viaPortal) {
   const S = window.S;
   const fade = document.getElementById('fade');
 
@@ -557,8 +557,20 @@ function transitionToRegion(regionId, spawnX, spawnY) {
   S.dialogNpc = null;
   S.qCache    = []; // limpa cache — nova região, novos inimigos
 
+  // Cavaleira: animação de vórtice em vez do fade simples
+  if (viaPortal && window.PortalFx) {
+    S.isMoving = false;
+    window.PortalFx.start(() => _applyRegion(regionId, spawnX, spawnY, null));
+    return;
+  }
+
   fade.style.opacity = '1';
-  setTimeout(() => {
+  setTimeout(() => _applyRegion(regionId, spawnX, spawnY, fade), 400);
+}
+
+function _applyRegion(regionId, spawnX, spawnY, fade) {
+  const S = window.S;
+  {
     World.currentRegion = regionId;
     const region = World.region;
     S.px = spawnX * 32;
@@ -570,13 +582,13 @@ function transitionToRegion(regionId, spawnX, spawnY) {
     loc.textContent = region.name;
     loc.style.opacity = '1';
     setTimeout(() => { loc.style.opacity = '0'; }, 3000);
-    setTimeout(() => { fade.style.opacity = '0'; }, 100);
+    if (fade) setTimeout(() => { fade.style.opacity = '0'; }, 100);
 
     window.updateHud && window.updateHud(); // ← actualiza HUD com nova região
 
     window.genQuestion && window.genQuestion()
       .then(q => S.qCache.push(q)).catch(() => {});
-  }, 400);
+  }
 }
 window.transitionToRegion = transitionToRegion;
 
@@ -592,7 +604,7 @@ function checkPortal(px, py) {
   const portal = getPortals().find(p => p.tx === tx && (p.ty === ty || p.ty === ty + 1));
   if (portal) {
     S.cooldown = 3; // ← reset explícito antes da transição
-    transitionToRegion(portal.to, portal.spawnX, portal.spawnY);
+    transitionToRegion(portal.to, portal.spawnX, portal.spawnY, true);
     return true;
   }
   return false;

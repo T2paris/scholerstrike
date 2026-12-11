@@ -55,24 +55,26 @@ function _loadHeroTextures() {
   pImg.onload = () => { TEX.pathImg = pImg; TEX.pathReady = true; };
   pImg.src = (window.IMG && window.IMG['path']) || 'assets/world/path.png';
 
-  // Água — espera TODOS os frames antes de marcar waterReady
-  let waterExpected = 0, waterLoadedCount = 0;
-  for (let i = 0; i < 10; i++) {
-    if (window.IMG && window.IMG[`water_${i}`]) {
-      waterExpected++;
-      const wi = new Image();
-      wi.onload = () => {
-        waterLoadedCount++;
-        if (waterLoadedCount >= waterExpected) TEX.waterReady = true;
-      };
-      wi.src = window.IMG[`water_${i}`];
-      TEX.waterTiles.push(wi);
-    }
-  }
+  // Água — usa window.WATER_FRAMES (40 frames) se disponível, com fallback para window.IMG['water_0..9']
+  const waterSources = (window.WATER_FRAMES && window.WATER_FRAMES.length)
+    ? window.WATER_FRAMES
+    : Array.from({ length: 10 }, (_, i) => window.IMG && window.IMG[`water_${i}`]).filter(Boolean);
+
+  let waterLoadedCount = 0;
+  waterSources.forEach(src => {
+    const wi = new Image();
+    wi.onload = () => {
+      waterLoadedCount++;
+      if (waterLoadedCount >= waterSources.length) TEX.waterReady = true;
+    };
+    wi.src = src;
+    TEX.waterTiles.push(wi);
+  });
   console.log(`%c[TEX] Water assets: ${TEX.waterTiles.length}`, 'color:#00d2ff;font-weight:bold');
 
-  // Árvores (com remoção de fundo branco)
+  // Árvores (preserva transparência existente ou remove fundo branco se opaco)
   if (window.TREE_IMGS) {
+    TEX.treeMeta = window.TREE_META || [];
     let count = 0;
     for (let i = 0; i < window.TREE_IMGS.length; i++) {
       const tImg = new Image();
@@ -83,16 +85,22 @@ function _loadHeroTextures() {
         ctxT.drawImage(tImg, 0, 0);
         const imgD = ctxT.getImageData(0, 0, tc.width, tc.height);
         const d = imgD.data;
-        for (let p = 0; p < d.length; p += 4) {
-          if (d[p] > 235 && d[p+1] > 235 && d[p+2] > 235) d[p+3] = 0;
-        }
-        ctxT.putImageData(imgD, 0, 0);
-        const fi = new Image();
-        fi.onload = () => {
-          TEX.treeTiles[i] = fi; count++;
+        // Só remove fundo branco se o canto superior esquerdo for opaco e branco
+        if (d[3] > 200 && d[0] > 235 && d[1] > 235 && d[2] > 235) {
+          for (let p = 0; p < d.length; p += 4) {
+            if (d[p] > 235 && d[p+1] > 235 && d[p+2] > 235) d[p+3] = 0;
+          }
+          ctxT.putImageData(imgD, 0, 0);
+          const fi = new Image();
+          fi.onload = () => {
+            TEX.treeTiles[i] = fi; count++;
+            if (count === window.TREE_IMGS.length) TEX.treesReady = true;
+          };
+          fi.src = tc.toDataURL('image/png');
+        } else {
+          TEX.treeTiles[i] = tImg; count++;
           if (count === window.TREE_IMGS.length) TEX.treesReady = true;
-        };
-        fi.src = tc.toDataURL('image/png');
+        }
       };
       tImg.src = window.TREE_IMGS[i];
     }
@@ -110,45 +118,33 @@ function _loadHeroTextures() {
         ctxH.drawImage(tImg, 0, 0);
         const imgD = ctxH.getImageData(0, 0, tc.width, tc.height);
         const d = imgD.data;
+        let minX = tc.width, minY = tc.height, maxX = -1, maxY = -1;
         for (let p = 0; p < d.length; p += 4) {
-          if (d[p] > 235 && d[p+1] > 235 && d[p+2] > 235) d[p+3] = 0;
+          if (d[p] > 235 && d[p+1] > 235 && d[p+2] > 235) { d[p+3] = 0; continue; }
+          if (d[p+3] === 0) continue;
+          const px = (p / 4) % tc.width, py = Math.floor((p / 4) / tc.width);
+          if (px < minX) minX = px; if (px > maxX) maxX = px;
+          if (py < minY) minY = py; if (py > maxY) maxY = py;
         }
         ctxH.putImageData(imgD, 0, 0);
+        // Recorta à área real da casa (sem margens transparentes)
+        if (maxX < 0) { minX = 0; minY = 0; maxX = tc.width - 1; maxY = tc.height - 1; }
+        const cw = maxX - minX + 1, chh = maxY - minY + 1;
+        const cc = document.createElement('canvas');
+        cc.width = cw; cc.height = chh;
+        cc.getContext('2d').drawImage(tc, minX, minY, cw, chh, 0, 0, cw, chh);
         const fi = new Image();
         fi.onload = () => {
           TEX.houseTiles[i] = fi; count++;
           if (count === window.HOUSE_IMGS.length) TEX.housesReady = true;
         };
-        fi.src = tc.toDataURL('image/png');
+        fi.src = cc.toDataURL('image/png');
       };
       tImg.src = window.HOUSE_IMGS[i];
     }
   }
 
-  // Portal (com remoção de fundo branco)
-  if (window.IMG && window.IMG['portal']) {
-    const tImg = new Image();
-    tImg.onload = () => {
-      const tc = document.createElement('canvas');
-      tc.width = tImg.width; tc.height = tImg.height;
-      const ctxP = tc.getContext('2d');
-      ctxP.drawImage(tImg, 0, 0);
-      const imgD = ctxP.getImageData(0, 0, tc.width, tc.height);
-      const d = imgD.data;
-      const bgR = d[0], bgG = d[1], bgB = d[2];
-      for (let p = 0; p < d.length; p += 4) {
-        // Remover a cor de fundo (tolerância para artefactos jpeg/compressão)
-        if (Math.abs(d[p] - bgR) < 15 && Math.abs(d[p+1] - bgG) < 15 && Math.abs(d[p+2] - bgB) < 15) {
-            d[p+3] = 0; // Transparente
-        }
-      }
-      ctxP.putImageData(imgD, 0, 0);
-      const fi = new Image();
-      fi.onload = () => { TEX.portalImg = fi; TEX.portalReady = true; };
-      fi.src = tc.toDataURL('image/png');
-    };
-    tImg.src = window.IMG['portal'];
-  }
+  // Portal: desenhado proceduralmente em views/PortalFx.js (sem imagem)
 })();
 
 // Exports globais

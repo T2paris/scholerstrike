@@ -23,10 +23,13 @@ function updateHud() {
 // ── GESTÃO DE ECRÃS ─────────────────────────────────────────
 function showScreen(id) {
   ['authScreen','homeScreen','characterScreen','gameScreen','battleScreen','levelUpScreen','gameCompleteScreen']
-    .forEach(s => { const el = document.getElementById(s); if (el) el.classList.add('hidden'); });
+    .forEach(s => { const el = document.getElementById(s); if (el) { el.classList.add('hidden'); el.classList.remove('screen-enter'); } });
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove('hidden');
+  // Trigger reflow then add animation class for smooth entrance
+  void el.offsetWidth;
+  el.classList.add('screen-enter');
   if (id === 'gameScreen') el.style.display = '';
   const gameMenu = document.getElementById('gameMenu');
   if (id === 'gameScreen' || id === 'battleScreen') {

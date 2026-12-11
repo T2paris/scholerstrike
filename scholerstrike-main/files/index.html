@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scholar Strike</title>
+<title>Scholar Strike — RPG Educativo com IA</title>
+<meta name="description" content="Scholar Strike — RPG educativo onde o conhecimento é a tua arma. Carrega material de estudo, enfrenta inimigos com quizzes gerados por IA e sobe de nível.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
     <div class="auth-logo">
       <div class="auth-logo-icon">✦</div>
       <div class="auth-logo-title">SCHOLAR<br>STRIKE</div>
-      <div class="auth-logo-sub">A Arena do Conhecimento</div>
+      <div class="auth-logo-wqsub">A Arena do Conhecimento</div>
     </div>
 
     <!-- Tabs -->
@@ -77,11 +78,25 @@
      HOME SCREEN
 ══════════════════════════════════════════════ -->
 <div id="homeScreen" class="screen hidden">
+  <div class="home-particles" aria-hidden="true">
+    <span class="particle" style="--x:8%;--delay:0s;--dur:12s">✦</span>
+    <span class="particle" style="--x:18%;--delay:2.2s;--dur:15s">◆</span>
+    <span class="particle" style="--x:28%;--delay:4.1s;--dur:10s">✧</span>
+    <span class="particle" style="--x:42%;--delay:1.3s;--dur:16s">⚝</span>
+    <span class="particle" style="--x:55%;--delay:3.5s;--dur:11s">✦</span>
+    <span class="particle" style="--x:68%;--delay:5.7s;--dur:13s">◇</span>
+    <span class="particle" style="--x:78%;--delay:0.8s;--dur:14s">✧</span>
+    <span class="particle" style="--x:90%;--delay:2.8s;--dur:12s">✦</span>
+    <span class="particle" style="--x:35%;--delay:6.4s;--dur:9s">◆</span>
+    <span class="particle" style="--x:62%;--delay:4.9s;--dur:14s">⚝</span>
+    <span class="particle" style="--x:5%;--delay:7.2s;--dur:11s">◇</span>
+    <span class="particle" style="--x:85%;--delay:1.7s;--dur:13s">✧</span>
+  </div>
   <div class="panel home-wrap">
-    <div class="home-art"></div>
+    <div class="home-art"><div class="home-art-glow"></div></div>
     <div class="title">SCHOLAR<br>STRIKE</div>
     <div class="subtitle">Escolhe um herói, carrega o teu material de estudo e entra num mundo dark fantasy onde o conhecimento é a tua arma.</div>
-    <button class="btn" id="startBtn">Começar Aventura</button>
+    <button class="btn btn-primary-glow" id="startBtn">⚔ Começar Aventura</button>
     <button class="btn secondary" id="homeLogoutBtn" style="margin-top: 12px;">Entrar com outra conta</button>
   </div>
 </div>
@@ -92,7 +107,7 @@
 <div id="characterScreen" class="screen hidden">
   <div class="character-wrap">
 
-    <!-- Hero grid (left) -->
+    <!-- Hero grid (aaleft) -->
     <div class="char-left">
       <div class="char-left-header">
         <div class="char-screen-title">Scholar Strike</div>
@@ -269,12 +284,12 @@
     <!-- Battle Scene (Sprites on Platforms) -->
     <div class="battle-scene">
       <div class="platform-wrap enemy-platform">
-        <img src="battle_assets/grass_platform.png" class="platform-bg">
+        <div class="platform-bg platform-pad" aria-hidden="true"></div>
         <div id="enemySprite" class="battle-sprite">🪨</div>
       </div>
       
       <div class="platform-wrap player-platform">
-        <img src="battle_assets/grass_platform.png" class="platform-bg">
+        <div class="platform-bg platform-pad" aria-hidden="true"></div>
         <div id="playerSprite" class="battle-sprite back-view">🧙</div>
       </div>
     </div>
@@ -291,7 +306,38 @@
     
     <div class="poke-box actions-box">
       <div id="optionsGrid" class="options-2x2">
-        <!-- Bu
+        <!-- Buttons gerados por JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     LEVEL UP SCREEN
+══════════════════════════════════════════════ -->
+<div id="levelUpScreen" class="screen hidden">
+  <div class="levelup-card panel">
+    <div class="levelup-glow" aria-hidden="true"></div>
+    <div class="levelup-icon">⚔</div>
+    <div class="levelup-title">LEVEL UP!</div>
+    <div class="levelup-sub" id="levelUpMsg">Alcançaste o Nível 2!</div>
+    <div class="levelup-stats" id="levelUpStats"></div>
+    <button class="btn btn-primary-glow" id="levelUpOkBtn">Continuar ⚔</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     GAME COMPLETE SCREEN
+══════════════════════════════════════════════ -->
+<div id="gameCompleteScreen" class="screen hidden">
+  <div class="complete-card panel">
+    <div class="complete-crown">👑</div>
+    <div class="complete-title">VITÓRIA TOTAL!</div>
+    <div class="complete-subtitle">Provaste o teu valor e dominaste o Torn Veil.</div>
+    <div class="complete-stats" id="completeStats"></div>
+    <button class="btn btn-primary-glow" id="completeOkBtn">🏠 Voltar ao Início</button>
+  </div>
+</div>
 
 <!-- Assets (dados base64) -->
 <!-- Assets (dados base64) -->
@@ -301,6 +347,7 @@
 <script src="data/path.js"></script>
 <script src="data/trees.js"></script>
 <script src="data/houses.js"></script>
+<script src="data/portal.js"></script>
 
 <!-- Models -->
 <script src="models/GameState.js"></script>
@@ -314,6 +361,7 @@
 
 <!-- Views -->
 <script src="views/MapView.js"></script>
+<script src="views/PortalFx.js"></script>
 <script src="views/HudView.js"></script>
 <script src="views/DialogueView.js"></script>
 <script src="views/BattleView.js"></script>

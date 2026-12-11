@@ -33,7 +33,17 @@ function startBattle() {
     enemySpriteEl.classList.remove('has-img');
   }
 
-  document.getElementById('playerSprite').textContent     = S.hero ? _heroEmoji(S.hero.id) : '🧙';
+  const playerSpriteEl = document.getElementById('playerSprite');
+  const heroImgKey = S.hero && S.hero.img;
+  const heroSrc = heroImgKey && ((window.IMG && window.IMG[heroImgKey]) || `assets/heroes/${heroImgKey}.png`);
+  if (heroSrc) {
+    const flipCls = S.hero.facesRight ? '' : ' face-right';
+    playerSpriteEl.innerHTML = `<span class="player-sprite-orient${flipCls}"><img src="${heroSrc}" alt="${S.heroName}" class="player-sprite-img"></span>`;
+    playerSpriteEl.classList.add('has-img');
+  } else {
+    playerSpriteEl.textContent = S.hero ? _heroEmoji(S.hero.id) : '🧙';
+    playerSpriteEl.classList.remove('has-img');
+  }
   document.getElementById('battlePlayerName').textContent = S.heroName;
 
   window.updateBattleBars();
@@ -180,6 +190,10 @@ function handleAnswer(idx, btn) {
   if (idx === q.correct) {
     _streak++;
     btn.classList.add('correct');
+
+    // Animações de combate
+    window._lungePlayer && window._lungePlayer();
+    setTimeout(() => { window._shakeEnemy && window._shakeEnemy(); }, 150);
 
     const mult = _streak >= 5 ? 2.0
                : _streak >= 3 ? 1.5

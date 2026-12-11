@@ -9,15 +9,15 @@ const VIEW_W = 320;
 const VIEW_H = 180;
 
 const HEROES = [
-  { id:'h1', name:'Cavaleira',        sub:'Guerreira de Armadura',  img:'h1', gender:'F' },
-  { id:'h2', name:'Orc',              sub:'Berserker Orc',           img:'h2', gender:'M' },
-  { id:'h3', name:'Necromante',       sub:'Mago Sombrio',            img:'h3', gender:'M' },
-  { id:'h4', name:'Arqueira Élfica',  sub:'Ranger Élfica',           img:'h4', gender:'F' },
-  { id:'h5', name:'Bárbaro',          sub:'Guerreiro do Norte',      img:'h5', gender:'M' },
-  { id:'h6', name:'Feiticeira',       sub:'Maga Arcana',             img:'h6', gender:'F' },
-  { id:'h7', name:'Paladina',         sub:'Guardiã Luminosa',        img:'h7', gender:'F' },
-  { id:'h8', name:'Cavaleiro Dragão', sub:'Guerreiro Dracónico',     img:'h8', gender:'M' },
-  { id:'h9', name:'Paladino Dourado', sub:'Campeão Sagrado',         img:'h9', gender:'M' },
+  { id:'h1', name:'Cavaleira',        sub:'Guerreira de Armadura',  img:'h1', gender:'F', facesRight:false },
+  { id:'h2', name:'Orc',              sub:'Berserker Orc',           img:'h2', gender:'M', facesRight:false },
+  { id:'h3', name:'Necromante',       sub:'Mago Sombrio',            img:'h3', gender:'M', facesRight:false },
+  { id:'h4', name:'Arqueira Élfica',  sub:'Ranger Élfica',           img:'h4', gender:'F', facesRight:true  },
+  { id:'h5', name:'Bárbaro',          sub:'Guerreiro do Norte',      img:'h5', gender:'M', facesRight:true  },
+  { id:'h6', name:'Feiticeira',       sub:'Maga Arcana',             img:'h6', gender:'F', facesRight:false },
+  { id:'h7', name:'Paladina',         sub:'Guardiã Luminosa',        img:'h7', gender:'F', facesRight:false },
+  { id:'h8', name:'Cavaleiro Dragão', sub:'Guerreiro Dracónico',     img:'h8', gender:'M', facesRight:true  },
+  { id:'h9', name:'Paladino Dourado', sub:'Campeão Sagrado',         img:'h9', gender:'M', facesRight:false },
 ];
 
 const DISCIPLINES = [
